@@ -23,3 +23,11 @@ def posiciones_walk_forward(df, features, primer_año, ultimo_año):
         posiciones.append(pos)
 
     return pd.concat(posiciones)
+
+def retorno_estrategia(df, posicion, coste_op=0.0):
+    """Retorno diario de la estrategia: posición de hoy por retorno de mañana, menos costes."""
+    retorno = (df["return_next"] * posicion)
+    cambios = posicion.diff().abs().fillna(0)
+    coste = cambios * coste_op
+    retorno_neto = retorno - coste
+    return retorno_neto.dropna()

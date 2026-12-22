@@ -7,6 +7,7 @@ def crear_variables(df):
     df = df.copy()
 
     df["return"] = df["Close"].pct_change()
+    df["return_next"] = df["return"].shift(-1)
     df["target"] = (df["return"].shift(-1) > 0).astype(int)
     df["ret_lag1"] = df["return"].shift(1)
     df["ret_5d"] = df["Close"].pct_change(5)
