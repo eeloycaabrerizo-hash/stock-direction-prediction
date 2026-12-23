@@ -31,3 +31,42 @@ def retorno_estrategia(df, posicion, coste_op=0.0):
     coste = cambios * coste_op
     retorno_neto = retorno - coste
     return retorno_neto.dropna()
+
+def metricas(retorno):
+    """Valor final de 1 €, volatilidad diaria y caída máxima de una serie de retornos."""
+    curva = (1 + retorno).cumprod()
+    max_drawdown = (curva / curva.cummax() - 1).min()
+    return {
+        "valor_final": curva.iloc[-1],
+        "volatilidad": retorno.std(),
+        "caida_maxima": max_drawdown,
+    }
+
+def referencia_desplazada(df, posicion, coste_op=0.0, n=1000, semilla=42):
+    """Valores finales de n estrategias con la posición del modelo desplazada en el tiempo."""
+    rng = np.random.default_rng(semilla)
+    finales = []
+
+    for _ in range(n):
+        k = rng.integers(50, len(posicion) - 50)
+        pos_roll = pd.Series(np.roll(posicion.values, k), index=posicion.index)
+
+        r = retorno_estrategia(df, pos_roll, coste_op)
+        finales.append(metricas(r)["valor_final"])
+
+    return finales
+
+def referencia_aleatoria(df, posicion, coste_op=0.0, n=1000, semilla=42):
+    """Valores finales de n estrategias con posición aleatoria y la misma proporción de días dentro."""
+    finales_azar = []
+    rng = np.random.default_rng(semilla)
+    proporcion = posicion.mean()
+
+    for _ in range(n):
+        pos_azar = (rng.random(len(posicion)) < proporcion).astype(int)
+        pos_azar = pd.Series(pos_azar, index=posicion.index)
+        
+        r = retorno_estrategia(df, pos_azar, coste_op)
+        finales_azar.append(metricas(r)["valor_final"])
+    
+    return finales_azar
