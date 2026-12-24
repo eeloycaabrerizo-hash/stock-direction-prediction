@@ -70,3 +70,18 @@ def referencia_aleatoria(df, posicion, coste_op=0.0, n=1000, semilla=42):
         finales_azar.append(metricas(r)["valor_final"])
     
     return finales_azar
+
+def curvas_aleatorias(df, posicion, coste_op=0.0, n=1000, semilla=42):
+    """Curvas de valor de n estrategias con posición aleatoria (misma proporción de días dentro)."""
+    rng = np.random.default_rng(semilla)
+    proporcion = posicion.mean()
+    curvas = []
+
+    for _ in range(n):
+        pos_azar = (rng.random(len(posicion)) < proporcion).astype(int)
+        pos_azar = pd.Series(pos_azar, index=posicion.index)
+
+        r = retorno_estrategia(df, pos_azar, coste_op)
+        curvas.append((1 + r).cumprod().values)
+
+    return np.array(curvas)
