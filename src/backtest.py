@@ -1,19 +1,24 @@
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from sklearn.base import clone
 
-def posiciones_walk_forward(df, features, primer_año, ultimo_año):
-    """Devuelve la posición diaria (1 dentro, 0 fuera) reentrenando cada año."""
+def posiciones_walk_forward(df, features, primer_año, ultimo_año, modelo=None):
+    """Devuelve la posición diaria (1 dentro, 0 fuera) reentrenando cada año.
+    'modelo' es un clasificador de scikit-learn (por defecto, regresión logística)."""
     X = df[features]
     y = df["target"]
     posiciones = []
+    
+    if modelo is None:
+        modelo = LogisticRegression()
 
     for año in range(primer_año, ultimo_año + 1):
         X_tr = X.loc[:f"{año-1}-12-31"]
         y_tr = y.loc[:f"{año-1}-12-31"]
         X_te = X.loc[f"{año}-01-01":f"{año}-12-31"]
-
-        model = LogisticRegression()
+        
+        model = clone(modelo)
         model.fit(X_tr, y_tr)
 
         umbral = np.median(model.predict_proba(X_tr)[:, 1])
